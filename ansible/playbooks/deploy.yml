@@ -1,0 +1,30 @@
+---
+- name: Deploy TODO Application
+  hosts: slave
+  become: yes
+  vars:
+    docker_image: "todo-app"
+    docker_tag: "latest"
+  
+  tasks:
+    - name: Ensure Docker is installed
+      apt:
+        name: docker-ce
+        state: present
+        update_cache: yes
+    
+    - name: Ensure old container is stopped
+      command: docker stop todo-app
+      ignore_errors: yes
+      register: stop_result
+    
+    - name: Remove old container
+      command: docker rm todo-app
+      ignore_errors: yes
+      when: stop_result is not failed
+    
+    - name: Pull latest image
+      command: docker pull {{ docker_image }}:{{ docker_tag }}
+    
+    - name: Run new container
+      command: docker run -d --name todo-app -p 80:5000 {{ docker_image }}:{{ docker_tag }}
